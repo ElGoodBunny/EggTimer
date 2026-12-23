@@ -1,30 +1,115 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Egg Timer &lt;3</title>
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css" />
+    <meta name="description" content="A little retro egg timer: pick soft boiled, hard boiled, fried or scrambled and get a ding when your egg is done.">
+    <meta name="theme-color" content="#ffeaa7">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%2367452d' d='M5 0h4v1h2v1h1v2h1v2h1v6h-1v1h-1v1h-1v1h-2v1h-4v-1h-2v-1h-1v-1h-1v-1h-1v-6h1v-2h1v-2h1v-1h2z'/%3E%3Cpath fill='%23fffdf0' d='M5 1h4v1h2v2h1v2h1v6h-1v1h-1v1h-2v1h-4v-1h-2v-1h-1v-1h-1v-6h1v-2h1v-2h2z'/%3E%3Cpath fill='%23f07e5f' d='M5 6h4v1h1v4h-1v1h-4v-1h-1v-4h1z'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
 <body>
-<div class="window">
+
+<!-- Pixel art used more than once -->
+<svg width="0" height="0" class="sprites" aria-hidden="true" focusable="false">
+    <symbol id="sprite-egg" viewBox="0 0 14 16">
+        <path fill="#fffdf0" d="M5 1h4v1h2v2h1v2h1v6h-1v1h-1v1h-2v1h-4v-1h-2v-1h-1v-1h-1v-6h1v-2h1v-2h2z"/>
+        <path fill="#f3d9a4" d="M12 8h1v4h-1v1h-1v1h-2v1h-4v-1h3v-1h2v-1h1v-2h1z"/>
+        <path fill="#67452d" d="M5 0h4v1h-4zM3 1h2v1h-2zM9 1h2v1h-2zM2 2h1v2h-1zM11 2h1v2h-1zM1 4h1v2h-1zM12 4h1v2h-1zM0 6h1v6h-1zM13 6h1v6h-1zM1 12h1v1h-1zM12 12h1v1h-1zM2 13h1v1h-1zM11 13h1v1h-1zM3 14h2v1h-2zM9 14h2v1h-2zM5 15h4v1h-4z"/>
+        <path fill="#f7a48c" d="M2 9h2v1h-2zM10 9h2v1h-2z"/>
+        <path fill="#67452d" d="M5 9h1v1h-1zM8 9h1v1h-1zM6 10h2v1h-2z"/>
+        <path fill="#67452d" class="egg-eyes" d="M4 7h1v2h-1zM9 7h1v2h-1z"/>
+    </symbol>
+    <symbol id="sprite-antenna" viewBox="0 0 20 7">
+        <path fill="#67452d" d="M1 0h2v2h-2zM3 2h2v1h-2zM5 3h2v1h-2zM7 4h2v1h-2zM17 0h2v2h-2zM15 2h2v1h-2zM13 3h2v1h-2zM11 4h2v1h-2zM8 5h4v2h-4z"/>
+    </symbol>
+</svg>
+
+<main class="window" id="window">
     <div class="window-bar">
-        <span class="window-title">Egg Timer &lt;3</span>
-        <div class="window-icons">
-            <img src="assets/minimize.png" alt="minimize" class="icon">
-            <img src="assets/close.png" alt="close" class="icon">
+        <span class="window-title" id="window-title">Egg Timer &lt;3</span>
+        <div class="window-buttons">
+            <button type="button" class="bar-btn" id="btn-minimize" aria-label="Minimize window" aria-expanded="true" aria-controls="window-body">
+                <svg class="icon-minimize" viewBox="0 0 9 9" aria-hidden="true"><path d="M1 6h7v2h-7z"/></svg>
+                <svg class="icon-restore" viewBox="0 0 9 9" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h7v7h-7zM2 3v4h5v-4z"/></svg>
+            </button>
+            <button type="button" class="bar-btn" id="btn-close" aria-label="Close and return to start">
+                <svg viewBox="0 0 9 9" aria-hidden="true"><path d="M1 1h2v1h1v1h1v-1h1v-1h2v2h-1v1h-1v1h1v1h1v2h-2v-1h-1v-1h-1v1h-1v1h-2v-2h1v-1h1v-1h-1v-1h-1z"/></svg>
+            </button>
         </div>
     </div>
-    <div class="window-content">
-        <!-- Clouds Layer -->
-        <img src="assets/cloud1.png" class="cloud cloud1" alt="cloud">
-        <img src="assets/cloud2.png" class="cloud cloud2" alt="cloud">
-        <img src="assets/cloud3.png" class="cloud cloud3" alt="cloud">
-        <!-- Main Content -->
-        <h1 class="start-title">Let’s time<br>your egg!</h1>
-        <button class="start-btn" onclick="window.location.href='menu.html'">Start</button>
+
+    <div class="window-body" id="window-body">
+        <div class="window-content" id="window-content">
+            <div class="sky" aria-hidden="true">
+                <div class="cloud cloud-a"><img src="assets/cloud.png" alt=""></div>
+                <div class="cloud cloud-b"><img src="assets/cloud.png" alt=""></div>
+                <div class="cloud cloud-c"><img src="assets/cloud.png" alt=""></div>
+            </div>
+
+            <!-- Start -->
+            <section class="screen screen-start" id="screen-start" aria-labelledby="start-heading">
+                <div class="mascot" aria-hidden="true">
+                    <svg class="mascot-egg"><use href="#sprite-egg"/></svg>
+                    <div class="mascot-shadow"></div>
+                </div>
+                <h1 class="title title-big" id="start-heading" tabindex="-1">Let’s time<br>your egg!</h1>
+                <button type="button" class="btn btn-primary btn-big" id="btn-start">Start</button>
+                <noscript><p class="desc">This timer needs JavaScript.</p></noscript>
+            </section>
+
+            <!-- Menu, the cards are built from the EGGS config in script.js -->
+            <section class="screen screen-menu" id="screen-menu" aria-labelledby="menu-heading" hidden>
+                <h2 class="title" id="menu-heading" tabindex="-1">Choose your egg</h2>
+                <div class="egg-menu" id="egg-menu"></div>
+            </section>
+
+            <!-- Timer -->
+            <section class="screen screen-timer" id="screen-timer" aria-labelledby="timer-heading" hidden>
+                <h2 class="title" id="timer-heading" tabindex="-1">Your egg</h2>
+                <div class="tv">
+                    <svg class="tv-antenna" aria-hidden="true"><use href="#sprite-antenna"/></svg>
+                    <div class="tv-case">
+                        <div class="tv-screen" id="timer-screen"></div>
+                        <div class="tv-controls" aria-hidden="true"><i class="tv-led"></i><i class="tv-grille"></i><i class="tv-knob"></i><i class="tv-knob"></i></div>
+                    </div>
+                </div>
+                <p class="desc" id="timer-desc">Your egg is ready in…</p>
+                <div class="countdown" id="countdown" role="timer">
+                    <span class="countdown-digits" aria-hidden="true"><b>0</b><b>0</b><i>:</i><b>0</b><b>0</b></span>
+                </div>
+                <div class="progress" id="progress" aria-hidden="true">
+                    <div class="progress-rider"><svg><use href="#sprite-egg"/></svg></div>
+                    <div class="progress-track" id="progress-track"></div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="btn-pause">Pause</button>
+                    <button type="button" class="btn" id="btn-cancel">Cancel</button>
+                </div>
+            </section>
+
+            <!-- Done -->
+            <section class="screen screen-done" id="screen-done" aria-labelledby="done-heading" hidden>
+                <div class="confetti" id="confetti" aria-hidden="true"></div>
+                <h2 class="title title-done" id="done-heading" tabindex="-1"><span>Your</span> <span>egg</span> <span>is</span> <span>done!</span></h2>
+                <div class="tv">
+                    <svg class="tv-antenna" aria-hidden="true"><use href="#sprite-antenna"/></svg>
+                    <div class="tv-case">
+                        <div class="tv-screen" style="--ratio: 220 / 163"><img src="assets/egg-done.gif" width="220" height="163" alt="SpongeBob dusting off his hands under the words “Done and done!”"></div>
+                        <div class="tv-controls" aria-hidden="true"><i class="tv-led"></i><i class="tv-grille"></i><i class="tv-knob"></i><i class="tv-knob"></i></div>
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="btn btn-primary" id="btn-snooze">Snooze +1 min</button>
+                    <button type="button" class="btn" id="btn-done-close">Close</button>
+                </div>
+            </section>
+        </div>
     </div>
-</div>
+</main>
+
+<audio id="ding" src="assets/ding.mp3" preload="auto"></audio>
 </body>
 </html>

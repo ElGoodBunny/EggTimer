@@ -1,251 +1,467 @@
-@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&display=swap');
+@font-face {
+    font-family: 'Pixelify Sans';
+    src: url('assets/fonts/pixelify-sans-latin.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* The 5 in Pixelify Sans looks like an S, so all digits come from Jersey 10.
+   Scaled to the height of the Pixelify capitals, with the same line metrics. */
+@font-face {
+    font-family: 'Jersey 10 Digits';
+    src: url('assets/fonts/jersey-10-digits.woff2') format('woff2');
+    font-weight: 400 700; /* only one weight exists; this keeps browsers from faking a bold */
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0030-0039;
+    size-adjust: 117.2%;
+    ascent-override: 78.5%;
+    descent-override: 23.9%;
+}
 
 :root {
+    --page: #ffeaa7;
     --yellow: #ffea79;
     --border-yellow: #f9d080;
     --brown: #67452d;
     --orange: #f07e5f;
+    --orange-dark: #c4482a;
     --white: #fff;
+    --cream: #fffdf0;
+    --ink: #222;
+
+    --px: 3px; /* size of one "pixel" in borders and shadows */
+    --font: 'Jersey 10 Digits', 'Pixelify Sans', monospace;
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
 body {
-    background: #ffeaa7;
-    font-family: 'Pixelify Sans', monospace;
     margin: 0;
-    padding: 0;
     min-height: 100vh;
+    min-height: 100dvh;
+    padding: 20px 16px 28px;
     display: flex;
     justify-content: center;
     align-items: center;
+    font-family: var(--font);
+    color: var(--brown);
+    background-color: var(--page);
+    /* sparse pixel dots, like an old desktop pattern */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='%23f8d98a' shape-rendering='crispEdges'%3E%3Cpath d='M3 3h3v3H3zM15 15h3v3h-3z'/%3E%3C/svg%3E");
 }
 
+.sprites { position: absolute; }
+
+svg { display: block; shape-rendering: crispEdges; }
+
+button { font: inherit; color: inherit; }
+
+/* ---------- Window ---------- */
+
+/* Four offset shadows instead of a border give the notched pixel corners. */
 .window {
-    width: 340px;
+    --ring: 6px;
+    width: min(400px, 100%);
     border: 5px solid var(--border-yellow);
     background: var(--yellow);
-    box-shadow: 0 10px 60px #0005, 0 0 0 9px #222;
-    border-radius: 8px;
-    overflow: hidden;
+    box-shadow:
+        0 calc(var(--ring) * -1) var(--ink),
+        0 var(--ring) var(--ink),
+        calc(var(--ring) * -1) 0 var(--ink),
+        var(--ring) 0 var(--ink),
+        6px 14px #e6b566,
+        12px 8px #e6b566;
+    animation: window-in .4s steps(6) both;
 }
 
 .window-bar {
-    background: var(--border-yellow);
-    color: var(--orange);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 36px;
-    padding: 0 12px;
-    font-size: 1.1rem;
-    border-bottom: 2.5px solid var(--yellow);
+    gap: 8px;
+    height: 40px;
+    padding: 0 6px 4px 10px;
+    background: var(--border-yellow);
 }
 
 .window-title {
-    font-family: 'Pixelify Sans', monospace;
+    font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: .02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.window-icons {
-    display: flex;
-    gap: 5px;
+.window-buttons { display: flex; gap: 10px; }
+
+.bar-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 2px solid var(--brown);
+    background: var(--yellow);
+    cursor: pointer;
 }
-.icon {
-    width: 18px; height: 18px;
-    margin-left: 2px;
-    image-rendering: pixelated;
+.bar-btn::after { content: ''; position: absolute; inset: -7px -6px; } /* bigger tap target */
+.bar-btn svg { width: 18px; height: 18px; fill: var(--brown); }
+.bar-btn:active { background: var(--brown); }
+.bar-btn:active svg { fill: var(--yellow); }
+
+.icon-restore, .is-minimized .icon-minimize { display: none; }
+.is-minimized .icon-restore { display: block; }
+
+.window-body {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows .24s steps(8), visibility 0s;
 }
+.is-minimized .window-body {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows .24s steps(8), visibility 0s .24s;
+}
+.is-minimized .window-bar { padding-bottom: 0; height: 36px; }
 
 .window-content {
-    padding: 32px 0 36px 0;
-    min-height: 260px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     position: relative;
+    min-height: 0;
+    overflow: hidden;
     background: var(--yellow);
 }
 
-/* Clouds */
+/* ---------- Sky ---------- */
+
+.sky, .confetti {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Each cloud sits in a strip as wide as the window, so 100% means "one window further". */
 .cloud {
     position: absolute;
-    z-index: 0;
-    opacity: 0.92;
+    left: 0;
+    width: 100%;
+    animation: drift var(--time) linear var(--delay) infinite;
 }
-.cloud1 { left: 18px; top: 48px; width: 60px; }
-.cloud2 { left: 160px; top: 125px; width: 84px; }
-.cloud3 { left: 60px; top: 185px; width: 48px; }
-
-.start-title {
-    font-family: 'Pixelify Sans', monospace;
-    color: var(--brown);
-    font-size: 2.25rem;
-    text-align: center;
-    margin: 48px 0 28px 0;
-    z-index: 1;
-    line-height: 1.1;
-    text-shadow: 1.5px 1.5px 0 var(--white);
-}
-
-.start-btn {
-    background: var(--orange);
-    color: var(--white);
-    border: 2.5px solid var(--brown);
-    font-family: 'Pixelify Sans', monospace;
-    font-size: 1.3rem;
-    padding: 12px 38px;
-    border-radius: 9px;
-    box-shadow: 2.5px 2.5px 0 var(--border-yellow);
-    cursor: pointer;
-    transition: background 0.14s, transform 0.07s;
-    z-index: 1;
-}
-.start-btn:hover {
-    background: #d96a4d;
-    transform: scale(1.07);
-}
-.menu-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 280px;
-    justify-content: flex-start;
-    position: relative;
-    background: var(--yellow);
-}
-.menu-title {
-    color: var(--brown);
-    font-family: 'Pixelify Sans', monospace;
-    font-size: 1.4rem;
-    margin-bottom: 24px;
-    margin-top: 18px;
-    text-shadow: 1.5px 1.5px 0 var(--white);
-}
-.egg-menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    justify-content: center;
-}
-.egg-option {
-    background: var(--border-yellow);
-    border: 2.5px solid var(--brown);
-    border-radius: 12px;
-    box-shadow: 2.5px 2.5px 0 var(--yellow);
-    padding: 18px 16px 12px 16px;
-    min-width: 110px;
-    min-height: 100px;
-    font-family: 'Pixelify Sans', monospace;
-    color: var(--brown);
-    font-size: 1.15rem;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.07s;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-.egg-option:hover {
-    background: #ffe28e;
-    transform: scale(1.05);
-}
-.egg-icon {
+.cloud img {
     display: block;
-    margin-bottom: 6px;
-    height: 42px;
+    width: var(--w);
+    height: auto;
     image-rendering: pixelated;
 }
-.timer-content {
+/* widths are multiples of the 15px wide sprite */
+.cloud-a { --w: 75px; --time: 46s; --delay: -6s;  --rest: 6%;  top: 26px; }
+.cloud-b { --w: 45px; --time: 70s; --delay: -52s; --rest: 78%; top: 96px; opacity: .8; }
+.cloud-c { --w: 60px; --time: 58s; --delay: -44s; --rest: 72%; bottom: 26px; opacity: .9; }
+
+/* ---------- Screens ---------- */
+
+.screen {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 280px;
-    justify-content: flex-start;
-    background: var(--yellow);
-    position: relative;
+    padding: 22px 16px 30px;
 }
-.timer-title {
-    color: var(--brown);
-    font-family: 'Pixelify Sans', monospace;
-    font-size: 1.3rem;
-    margin-bottom: 14px;
-    margin-top: 22px;
-    text-shadow: 1.2px 1.2px 0 var(--white);
+.screen > :not(.confetti) { position: relative; animation: rise .3s steps(5) both; }
+
+.screen-start { min-height: 370px; justify-content: center; }
+
+.title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    text-shadow: 2px 2px 0 var(--white);
 }
-.egg-gif {
-    width: 60px;
-    height: 60px;
-    image-rendering: pixelated;
-    margin-bottom: 16px;
-}
-.timer-desc {
-    font-family: 'Pixelify Sans', monospace;
-    color: var(--brown);
-    font-size: 1.08rem;
-    margin-bottom: 9px;
+.title:focus { outline: none; } /* focused by script only, to move screen readers along */
+.title-big { margin: 18px 0 28px; font-size: 2.6rem; }
+
+.desc {
+    margin: 16px 0 0;
+    font-size: 1.1rem;
     text-shadow: 1px 1px 0 var(--white);
 }
-.timer-countdown {
-    font-family: 'Pixelify Sans', monospace;
-    color: var(--orange);
-    font-size: 2.5rem;
-    font-weight: bold;
-    margin-bottom: 18px;
-    letter-spacing: 1.5px;
-    text-shadow: 1.5px 1.5px 0 var(--white);
-}
-.cancel-btn {
-    background: var(--border-yellow);
-    color: var(--brown);
-    border: 2.5px solid var(--brown);
-    border-radius: 8px;
-    font-family: 'Pixelify Sans', monospace;
-    font-size: 1.09rem;
-    padding: 8px 24px;
-    box-shadow: 1.5px 1.5px 0 var(--yellow);
+
+/* ---------- Buttons ---------- */
+
+.btn, .egg-card {
+    --face: var(--border-yellow);
+    --light: #ffe9b0;
+    --dark: #e3b05c;
+    border: 0;
+    margin: var(--px);
+    background: var(--face);
     cursor: pointer;
-    transition: background 0.13s, transform 0.07s;
-    margin-top: 10px;
+    box-shadow:
+        inset var(--px) var(--px) var(--light),
+        inset calc(var(--px) * -1) calc(var(--px) * -1) var(--dark),
+        0 calc(var(--px) * -1) var(--brown),
+        0 var(--px) var(--brown),
+        calc(var(--px) * -1) 0 var(--brown),
+        var(--px) 0 var(--brown),
+        var(--px) calc(var(--px) * 2) var(--brown),
+        calc(var(--px) * 2) var(--px) var(--brown);
 }
-.cancel-btn:hover {
-    background: #ffe28e;
-    transform: scale(1.05);
+
+.btn {
+    min-height: 44px;
+    padding: 8px 20px 10px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    white-space: nowrap;
 }
-.done-content {
+
+.btn-primary {
+    --face: var(--orange);
+    --light: #ffab92;
+    --dark: #d35f41;
+    color: var(--white);
+    text-shadow: 2px 2px 0 #8a3319;
+}
+
+.btn-big { padding: 12px 42px 14px; font-size: 1.5rem; }
+#btn-snooze { letter-spacing: .05em; } /* keeps the narrow 1 clear of the plus sign */
+
+.btn-row { display: flex; gap: 14px; margin-top: 20px; }
+
+@media (hover: hover) {
+    .btn:hover, .egg-card:hover { --face: #ffdf9c; }
+    .btn-primary:hover { --face: #f6927a; }
+    .bar-btn:hover { background: var(--cream); }
+}
+
+/* Pressed: the button moves into its own shadow. */
+.btn:active, .egg-card:active {
+    translate: var(--px) var(--px);
+    box-shadow:
+        inset var(--px) var(--px) var(--dark),
+        0 calc(var(--px) * -1) var(--brown),
+        0 var(--px) var(--brown),
+        calc(var(--px) * -1) 0 var(--brown),
+        var(--px) 0 var(--brown);
+}
+
+:focus-visible { outline: 3px dashed var(--ink); outline-offset: 7px; }
+.bar-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+/* ---------- Start ---------- */
+
+.mascot { width: 84px; }
+.mascot-egg { width: 84px; height: 96px; transform-origin: 50% 100%; animation: hop 1.6s steps(1) infinite; }
+.mascot-shadow {
+    width: 60px;
+    height: 6px;
+    margin: 6px auto 0;
+    background: #e6bf55;
+    box-shadow: -6px 0 #f1d268, 6px 0 #f1d268;
+    animation: hop-shadow 1.6s steps(1) infinite;
+}
+.egg-eyes { transform-origin: 0 8.5px; animation: blink-eyes 4s steps(1) infinite; }
+
+/* ---------- Menu ---------- */
+
+.egg-menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 18px;
+}
+.screen > .egg-menu { animation: none; } /* the cards come in one by one instead */
+
+.egg-card {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 240px;
-    justify-content: flex-start;
-    background: var(--yellow);
-    position: relative;
+    padding: 16px 6px 14px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    animation: card-in .3s steps(5) calc(var(--i) * 80ms) both;
 }
-.done-title {
-    color: var(--brown);
-    font-family: 'Pixelify Sans', monospace;
-    font-size: 1.3rem;
-    margin-bottom: 14px;
-    margin-top: 32px;
-    text-shadow: 1.2px 1.2px 0 var(--white);
+.egg-icon { display: block; height: 56px; width: 56px; margin-bottom: 8px; }
+.egg-time {
+    margin-top: 6px;
+    padding: 1px 8px 2px;
+    background: var(--brown);
+    color: var(--yellow);
+    font-size: 1.1rem;
+    font-weight: 600;
 }
-.done-btn-row {
-    display: flex;
-    gap: 18px;
-    margin-top: 18px;
+.egg-card:focus-visible .egg-icon { animation: wobble .5s steps(1) infinite; }
+@media (hover: hover) {
+    .egg-card:hover .egg-icon { animation: wobble .5s steps(1) infinite; }
 }
-.snooze-btn, .close-btn {
+
+/* ---------- TV ---------- */
+
+.tv { width: min(276px, 100% - 6px); margin-top: 4px; }
+.tv-antenna { width: 60px; height: 21px; margin: 0 auto; }
+.tv-case {
+    padding: 9px 9px 0;
     background: var(--orange);
-    color: var(--white);
-    border: 2.5px solid var(--brown);
-    border-radius: 8px;
-    font-family: 'Pixelify Sans', monospace;
-    font-size: 1.09rem;
-    padding: 8px 24px;
-    box-shadow: 1.5px 1.5px 0 var(--border-yellow);
-    cursor: pointer;
-    transition: background 0.13s, transform 0.07s;
+    box-shadow:
+        inset var(--px) var(--px) #ffab92,
+        inset calc(var(--px) * -1) calc(var(--px) * -1) #d35f41,
+        0 calc(var(--px) * -1) var(--brown),
+        0 var(--px) var(--brown),
+        calc(var(--px) * -1) 0 var(--brown),
+        var(--px) 0 var(--brown);
 }
-.snooze-btn:hover, .close-btn:hover {
-    background: #d96a4d;
-    transform: scale(1.05);
+.tv-screen {
+    position: relative;
+    aspect-ratio: var(--ratio, 16 / 9);
+    border: var(--px) solid var(--brown);
+    background: #3a271a;
+    overflow: hidden;
+    box-sizing: content-box;
+}
+.tv-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tv-screen.is-loading img { visibility: hidden; }
+.tv-screen::after { /* scanlines */
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(#0000 0 2px, #0000000d 2px 3px);
+    pointer-events: none;
+}
+.is-paused .tv-screen img { opacity: .35; }
+.is-paused .tv-screen::before {
+    content: 'PAUSED';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    color: var(--yellow);
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-shadow: 3px 3px 0 var(--ink);
+}
+.tv-controls { display: flex; align-items: center; gap: 9px; height: 24px; padding: 0 6px; }
+.tv-led { width: 6px; height: 6px; background: #d6f56b; animation: blink 2s steps(1) infinite; }
+.is-paused .tv-led { background: var(--brown); animation: none; }
+.tv-grille { flex: 1; height: 9px; background: repeating-linear-gradient(90deg, #d35f41 0 3px, #0000 3px 6px); }
+.tv-knob { width: 9px; height: 9px; background: var(--border-yellow); box-shadow: 0 0 0 2px var(--brown); }
+
+.screen-done .tv { width: min(258px, 100% - 6px); }
+
+/* ---------- Countdown ---------- */
+
+.countdown {
+    margin-top: 2px;
+    color: var(--orange-dark);
+    font-size: 3.6rem;
+    font-weight: 700;
+    line-height: 1;
+    text-shadow: 3px 3px 0 var(--white);
+}
+.countdown-digits { display: flex; }
+.countdown-digits b { width: .54em; text-align: center; } /* fixed cells, so nothing jitters */
+.countdown-digits i { width: .34em; text-align: center; font-style: normal; animation: blink 1s steps(1) infinite; }
+.is-paused .countdown-digits { opacity: .55; }
+.is-paused .countdown-digits i { animation: none; }
+.is-urgent .countdown-digits { animation: urgent .5s steps(1) infinite; }
+
+/* ---------- Progress ---------- */
+
+.progress { width: min(276px, 100% - 6px); margin-top: 6px; }
+.progress-rider {
+    /* moves from the left end to the right end of the track */
+    width: 21px;
+    margin-left: calc(var(--done, 0) * (100% - 21px));
+    margin-bottom: 3px;
+}
+.progress-rider svg { width: 21px; height: 24px; animation: waddle .6s steps(1) infinite; }
+.is-paused .progress-rider svg { animation: none; }
+.is-urgent .progress-rider svg { animation-duration: .25s; }
+.progress-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    height: 20px;
+    padding: 4px;
+    background: var(--cream);
+    box-shadow:
+        0 calc(var(--px) * -1) var(--brown),
+        0 var(--px) var(--brown),
+        calc(var(--px) * -1) 0 var(--brown),
+        var(--px) 0 var(--brown);
+}
+.progress-track i { background: #f3e3b8; }
+.progress-track .on { background: var(--orange); box-shadow: inset 0 -3px #d35f41; }
+.progress-track .now { background: var(--border-yellow); animation: blink 1s steps(1) infinite; }
+.is-paused .progress-track .now { animation: none; }
+.is-urgent .progress-track .on { background: var(--orange-dark); }
+
+/* ---------- Done ---------- */
+
+.title-done { font-size: 1.9rem; }
+.title-done span { display: inline-block; animation: bounce .8s steps(1) infinite; }
+.title-done span:nth-child(2) { animation-delay: .1s; }
+.title-done span:nth-child(3) { animation-delay: .2s; }
+.title-done span:nth-child(4) { animation-delay: .3s; }
+
+.confetti i { position: absolute; left: var(--x); top: 0; height: 100%; animation: fall var(--time) steps(40) var(--delay) infinite both; }
+.confetti i::before { content: ''; display: block; width: var(--size); height: var(--size); background: var(--color); }
+
+/* ---------- Small phones ---------- */
+
+@media (max-width: 350px) {
+    .screen { padding: 16px 12px 22px; }
+    .btn-row { gap: 10px; margin-top: 16px; }
+    .btn { padding-inline: 14px; }
+    .btn-big { padding-inline: 42px; }
+    .title-done { font-size: 1.6rem; }
+    .egg-card { font-size: 1.05rem; }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes window-in { from { opacity: 0; transform: scale(.7); } 70% { opacity: 1; transform: scale(1.04); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(24px) scale(.85); } }
+@keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(100%); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes blink-eyes { 0%, 96% { transform: none; } 92% { transform: scaleY(.25); } }
+@keyframes wobble { 0%, 50% { transform: none; } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes waddle { 0% { transform: rotate(-8deg); } 50% { transform: translateY(-3px) rotate(8deg); } }
+@keyframes hop {
+    0%, 100% { transform: none; }
+    10% { transform: scale(1.07, .93); }
+    20% { transform: translateY(-6px) scale(.96, 1.04); }
+    28% { transform: translateY(-12px); }
+    44% { transform: translateY(-6px); }
+    52% { transform: scale(1.07, .93); }
+    60% { transform: none; }
+}
+@keyframes hop-shadow { 0%, 52%, 100% { transform: none; } 20% { transform: scaleX(.85); } 28% { transform: scaleX(.7); } 44% { transform: scaleX(.85); } }
+@keyframes urgent { 50% { color: var(--brown); transform: scale(1.06); } }
+@keyframes bounce { 0%, 45%, 100% { transform: none; } 10%, 35% { transform: translateY(-3px); } 20% { transform: translateY(-6px); } }
+@keyframes fall { from { transform: translateY(-12px); } to { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .cloud { transform: translateX(var(--rest)); }
+    .confetti { display: none; }
+}
+
+/* Windows high contrast drops box-shadows, so give things a real border there. */
+@media (forced-colors: active) {
+    .window, .btn, .egg-card, .tv-case, .progress-track { border: 2px solid; }
+    .progress-track .on { background: Highlight; forced-color-adjust: none; }
 }
